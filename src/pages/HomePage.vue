@@ -436,7 +436,7 @@ img:hover {
     top: 0;
   }
 }
-@media (min-width: 993px) and(max-width: 1200px) {
+@media (min-width: 993px) and (max-width: 1200px) {
   .plane_sm {
     display: block;
   }
