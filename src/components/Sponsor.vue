@@ -1,58 +1,80 @@
 <template>
-  <div class="form-style">
-    <img
-      class="btn-close"
-      @click="closeSponer"
-      src="../assets/images/01_homepage/exit.png"
-    />
-    <div>
-      <h1>小額捐款</h1>
-      <div class="now">
-        <div>
-          <div class="line1"></div>
-          <div class="line2"></div>
-          <div class="line1"></div>
-        </div>
-        <div class="now-text">
-          <p class="now-p">目前小額贊助總金額</p>
-          <p class="now-number" data-123="987,655,873">987,655,873</p>
-          <p class="now-p">\ 薩卡感謝您 /</p>
-        </div>
-        <div>
-          <div class="line3"></div>
-          <div class="line4"></div>
-          <div class="line3"></div>
-        </div>
-      </div>
+  <div v-if="thanks" ref="thanks" class="thanks" tabindex="-1">
+    <SectionTitle small>感謝您的支持！</SectionTitle>
+    <div class="donate-img">
+      <img :src="donatItem[imgSrc].img" alt="" width="450" height="300" />
+    </div>
+    <div role="status">
+      <p class="thanks-plan">喵{{ thanks.title }}・{{ thanks.cost }}</p>
+      <p>有您的支持，薩卡會繼續為每一隻貓咪努力！</p>
+      <p class="thanks-note">本網站為展示作品，不會實際扣款。</p>
+    </div>
+    <button type="button" class="btn-primary" @click="$emit('close')">
+      回到首頁（{{ countdown }}）
+    </button>
+  </div>
+  <div v-else>
+    <SectionTitle small>小額捐款</SectionTitle>
+    <div class="now">
+      <p class="now-p">目前小額贊助總金額</p>
+      <p class="now-number">987,655,873</p>
+      <p class="now-p">\ 薩卡感謝您 /</p>
     </div>
     <div class="donate-img">
-      <img class="imgSrc" v-show="imgSrc === 0" :src="level0" alt="" />
-      <img class="imgSrc" v-show="imgSrc === 1" :src="level1" alt="" />
-      <img class="imgSrc" v-show="imgSrc === 2" :src="level2" alt="" />
-      <img class="imgSrc" v-show="imgSrc === 3" :src="level3" alt="" />
+      <img :src="donatItem[imgSrc].img" alt="" width="450" height="300" />
     </div>
-    <div class="donate">
-      <div class="donate-con1" v-for="todo in donatItem" :key="todo.id">
-        <div class="donate-plan hover1" @mouseover="changeImage(todo.id)">
-          <p class="donate-level"><span>喵</span>{{ todo.title }}</p>
-          <br />
-          <p class="donate-amount" :id="todo.newid">{{ todo.cost }}</p>
-          <input v-if="todo.other" type="number" placeholder=" 請輸入數字" />
-          <br />
-          <div class="donate-people">
-            <div class="rounded"></div>
-            <p>
-              已有<span>{{ todo.person }}</span
-              >人贊助
-            </p>
-          </div>
-          <img src="../assets/images/06_donate/gradient.png" alt="" />
-        </div>
-      </div>
-    </div>
+    <ul class="donate">
+      <li
+        v-for="todo in donatItem"
+        :key="todo.id"
+        class="donate-plan"
+        :class="{ active: imgSrc === todo.id }"
+        @mouseenter="changeImage(todo.id)"
+      >
+        <button
+          type="button"
+          class="donate-select"
+          @click="donate(todo)"
+          @focus="changeImage(todo.id)"
+        >
+          <span class="donate-level"><span>喵</span>{{ todo.title }}</span>
+          <span class="donate-amount">{{
+            todo.other ? "自訂金額" : todo.cost
+          }}</span>
+          <span class="donate-people">
+            <span class="rounded" aria-hidden="true"></span>
+            已有 {{ todo.person }} 人贊助
+          </span>
+        </button>
+        <label v-if="todo.other" class="donate-other">
+          NTD $
+          <input
+            :id="'amount-' + todo.id"
+            v-model="amount"
+            type="number"
+            min="1"
+            inputmode="numeric"
+            placeholder="請輸入數字"
+            aria-label="自訂捐款金額（新台幣）"
+            :aria-invalid="amountError"
+            aria-describedby="amount-error"
+            @input="amountError = false"
+            @keydown.enter.prevent="donate(todo)"
+            @focus="changeImage(todo.id)"
+          />
+        </label>
+        <p
+          v-if="todo.other && amountError"
+          id="amount-error"
+          class="amount-error"
+        >
+          請輸入 1 以上的整數金額
+        </p>
+      </li>
+    </ul>
     <div class="donate-notion">
       <div>
-        <h2>捐贈者注意事項</h2>
+        <h3>捐贈者注意事項</h3>
       </div>
       <div>
         <ol>
@@ -81,19 +103,21 @@
   </div>
 </template>
 <script>
+import SectionTitle from "./SectionTitle.vue";
 import level0 from "../assets/images/06_donate/donate_1.png";
 import level1 from "../assets/images/06_donate/donate_2.png";
 import level2 from "../assets/images/06_donate/donate_3.png";
 import level3 from "../assets/images/06_donate/donate_4.png";
-import { inject } from "vue";
 export default {
+  components: { SectionTitle },
+  emits: ["donated", "close"],
   data() {
     return {
+      thanks: null,
+      countdown: 5,
+      amount: "",
+      amountError: false,
       imgSrc: 0,
-      level0,
-      level1,
-      level2,
-      level3,
       donatItem: [
         {
           id: 0,
@@ -101,7 +125,6 @@ export default {
           title: "星人之友",
           cost: "NTD $ 600",
           person: 9957,
-          newid: "",
           other: false,
         },
         {
@@ -109,7 +132,6 @@ export default {
           img: level1,
           title: "星大使",
           cost: "NTD $ 6,000",
-          newid: "",
           person: 2000,
           other: false,
         },
@@ -118,7 +140,6 @@ export default {
           img: level2,
           title: "星傳奇",
           cost: "NTD $ 60,000",
-          newid: "",
           other: false,
           person: 999,
         },
@@ -127,23 +148,41 @@ export default {
           img: level3,
           title: "星大法好",
           cost: "NTD $ ",
-          newid: "amount",
           other: true,
           person: 168,
         },
       ],
     };
   },
-  setup() {
-    const closeSpon = inject("closeSpon");
-    const closeSponer = () => {
-      closeSpon();
-    };
-    return {
-      closeSponer,
-    };
+  beforeUnmount() {
+    clearInterval(this.timer);
   },
   methods: {
+    async donate(plan) {
+      this.changeImage(plan.id);
+      let cost = plan.cost;
+      if (plan.other) {
+        const amount = Number(this.amount);
+        if (!Number.isSafeInteger(amount) || amount < 1) {
+          this.amountError = true;
+          document.getElementById("amount-" + plan.id).focus();
+          return;
+        }
+        cost += amount.toLocaleString("en-US");
+      }
+      // 目前沒有金流；串接付款時在這裡處理，成功後再顯示感謝畫面
+      this.thanks = { title: plan.title, cost };
+      this.$emit("donated");
+      this.timer = setInterval(() => {
+        this.countdown -= 1;
+        if (this.countdown <= 0) {
+          clearInterval(this.timer);
+          this.$emit("close");
+        }
+      }, 1000);
+      await this.$nextTick();
+      this.$refs.thanks.focus();
+    },
     changeImage(img) {
       this.imgSrc = img;
     },
@@ -151,301 +190,165 @@ export default {
 };
 </script>
 <style scoped>
-.form-style {
-  position: relative;
-  width: 1360px;
-  height: 80vh;
-  border-radius: 15px;
-  /* top: 10%; */
-  overflow-y: scroll;
-  padding: 30px;
-  z-index: 120;
-  margin: auto;
-  background-color: #fff;
+.thanks {
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.8;
 }
-.form-style::-webkit-scrollbar {
-  display: none;
+.thanks:focus {
+  outline: none;
 }
-
-.btn-close {
-  width: 25px;
+.thanks-plan {
+  margin-top: 12px;
+  color: var(--color-coral);
+  font-size: 24px;
+  font-weight: 700;
+}
+.thanks-note {
+  color: #595959;
+  font-size: 16px;
+}
+.thanks .btn-primary {
+  margin: 20px 0 8px;
+}
+.amount-error {
+  margin: -8px 20px 14px 28px;
+  color: var(--color-coral);
+  font-size: 16px;
+}
+.donate-notion h3 {
+  color: var(--color-blue);
+  font-size: 28px;
+  font-weight: 600;
+  text-align: center;
+}
+.now {
+  max-width: 800px;
+  margin: 12px auto;
+  text-align: center;
+  background:
+    linear-gradient(to right, var(--color-yellow), transparent) left center /
+      30% 20px no-repeat,
+    linear-gradient(to left, var(--color-yellow), transparent) right center /
+      30% 20px no-repeat;
+}
+.now-p {
+  margin: 6px 0;
+  font-size: 16px;
+}
+.now-number {
+  color: var(--color-coral);
+  font-size: 28px;
+  font-weight: 600;
+}
+.donate-img img {
+  display: block;
+  width: min(450px, 100%);
   height: auto;
-  position: absolute;
+  margin: 0 auto;
+}
+.donate {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 20px;
+  max-width: 640px;
+  margin: 16px auto 0;
+  padding: 0;
+}
+.donate-plan {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #141414;
+  border-radius: 40px 5px 5px 5px;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.donate-plan.active {
+  background-color: #fdf9cf;
+  box-shadow: 0 0 0 2px var(--color-blue);
+}
+.donate-select {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: 8px;
+  width: 100%;
+  padding: 18px 20px 14px 28px;
   border: none;
-  color: #525252;
-  top: 30px;
-  right: 30px;
-  z-index: 100;
+  border-radius: inherit;
+  background: none;
+  color: #141414;
+  text-align: left;
   cursor: pointer;
 }
-/* 小額捐款表單樣式 */
-/* 表頭樣式開始 */
-h1 {
+.donate-level {
   font-size: 24px;
   font-weight: 600;
-  letter-spacing: 10%;
-  color: #307cae;
-  text-align: center;
-  margin: 10px;
 }
-
-.now {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.now-p {
-  font-size: 16px;
-  font-weight: 500;
-  text-align: center;
-  margin: 10px;
-}
-
-.donate-p {
-  font-size: 16px;
-  font-weight: 600;
-  color: #484848;
-  text-align: center;
-  margin: 10px;
-}
-
-.now-text {
-  margin: 0 100px;
-}
-
-.now-number {
-  font-size: 24px;
-  font-weight: 600;
-  color: #ff6666;
-  z-index: 0;
-  text-align: center;
-}
-
-.now-number::before {
-  /* 複製一份 */
-  content: attr(data-123);
-  position: absolute;
-  z-index: -1;
-  -webkit-text-stroke: 3px #faf2d3;
-}
-
-.line1 {
-  /* background-color: #F4E869; */
-  background: linear-gradient(
-    to right,
-    rgba(244, 232, 105, 1),
-    rgba(244, 232, 105, 0)
-  );
-  width: 250px;
-  height: 3px;
-}
-
-.line2 {
-  /* background-color: #F4E869; */
-  background: linear-gradient(
-    to right,
-    rgba(244, 232, 105, 1),
-    rgba(244, 232, 105, 0)
-  );
-  width: 250px;
-  height: 20px;
-  margin: 1px 0;
-}
-
-.line3 {
-  /* background-color: #F4E869; */
-  background: linear-gradient(
-    to right,
-    rgba(244, 232, 105, 0),
-    rgba(244, 232, 105, 1)
-  );
-  width: 250px;
-  height: 3px;
-}
-
-.line4 {
-  /* background-color: #F4E869; */
-  background: linear-gradient(
-    to right,
-    rgba(244, 232, 105, 0),
-    rgba(244, 232, 105, 1)
-  );
-  width: 250px;
-  height: 20px;
-  margin: 1px 0;
-}
-
-/* 表頭樣式結束 */
-.donate-background {
-  position: fixed;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(20px);
-  top: 0;
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 100;
-}
-
-.donate {
-  display: flex;
-  width: 800px;
-  margin: auto;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.donate-plan {
-  position: relative;
-  width: 250px;
-  height: 125px;
-  border: 1px solid #141414;
-  border-radius: 55px 5px 5px 5px;
-  margin: 0 20px;
-  z-index: 2;
-}
-
-.donate-plan img {
-  position: absolute;
-  width: 250px;
-  height: auto;
-  top: 5px;
-  left: 5px;
-  display: none;
-  z-index: -1;
-}
-
-.donate-plan:hover > img {
-  display: block;
-}
-
-.donate-plan:hover > .donate-level > span {
+.donate-plan.active .donate-level > span {
   color: #5e1acd;
 }
-
-.donate-plan:hover > .donate-amount {
-  color: #fff;
-  text-shadow: 1px 1px #307cae;
-}
-
-.donate-plan:hover > .donate-people > p > span {
-  color: #307cae;
-  font-weight: 600;
-}
-
-.donate-plan:hover > .donate-people > .rounded {
-  background-color: #fff;
-}
-
-/* 贊助方案內文 start */
-
-.donate-level {
-  color: #141414;
-  font-size: 24px;
-  font-weight: 600;
-  margin: 20px 0 0 20px;
-}
-
 .donate-amount {
-  color: #141414;
   font-size: 20px;
-  font-weight: 500;
-  letter-spacing: 15%;
-  margin: 0 0 0 22px;
 }
-
 .donate-people {
-  color: #4a4a4a;
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: 20%;
-  margin: 0 0 0 80px;
   display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  color: #4a4a4a;
+  font-size: 16px;
 }
-
 .rounded {
   width: 0.8em;
   height: 0.8em;
+  border-radius: 50%;
   background-color: #c1c1c1;
-  border-radius: 50px;
-  margin: 0px 5px;
 }
-
-.donate-plan input {
-  width: 120px;
-  height: 20px;
-  color: #8f8f8f;
-  font-size: 16px;
-  font-weight: 500;
-  background-color: #d9d9d9;
-  outline-style: none;
-  border: none;
-  border-radius: 26px;
-  margin: 10px 0 10px 5px;
+.donate-plan.active .rounded {
+  background-color: var(--color-blue);
 }
-
-/* .donate-plan span {
-  color: #307CAE;
-} */
-/* 贊助方案內文 end */
-
-.donate-img {
-  width: 450px;
-  height: 300px;
-  object-fit: cover;
-  object-position: 50% 50%;
-  margin: 0 auto;
-}
-
-.donate-con1 {
+.donate-other {
   display: flex;
-  padding: 20px 0px;
-  margin: 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px 16px 28px;
+  font-size: 18px;
 }
-
-.donate-con2 {
-  display: flex;
-  padding: 20px 0px;
-  margin: 0 auto;
-}
-
-#amount {
-  display: inline;
-}
-
-/* 捐款說明文字 */
-.donate-notion {
-  margin: 0 auto 20px auto;
-  width: 700px;
-}
-
-.donate-notion div {
-  width: 100%;
-}
-
-.donate-notion h2 {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: 10%;
-  color: #307cae;
-  text-align: center;
-  margin: 30px 0;
-}
-
-/* CSS reset後，ol的序號會不見 */
-/* 要設置list-style-type: decimal; list-style-position: inside;*/
-/* 但換行未對齊，將list-style-position改為outside */
-
-.donate-notion li {
-  font-size: 20px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+.donate-other input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #767676;
+  border-radius: 8px;
+  background-color: #fff;
   color: #141414;
-  line-height: 28px;
-  list-style-type: decimal;
-  list-style-position: outside;
+  font-size: 16px;
+}
+.donate-notion {
+  max-width: 700px;
+  margin: 0 auto 20px;
+}
+.donate-notion h3 {
+  margin: 32px 0 16px;
+}
+/* reset 會移除 ol 的序號，這裡加回來 */
+.donate-notion ol {
+  padding-left: 1.5em;
+}
+.donate-notion li {
+  margin-bottom: 6px;
+  color: #141414;
+  font-size: 18px;
+  line-height: 1.6;
+  list-style: decimal outside;
+}
+@media (max-width: 768px) {
+  .donate-notion li {
+    font-size: 16px;
+  }
 }
 </style>

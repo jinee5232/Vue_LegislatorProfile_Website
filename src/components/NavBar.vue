@@ -1,486 +1,301 @@
 <template>
-  <!-- :class="[scrollPosition >= 120 ? 'shrink' : 'isTop']" -->
-  <v-app>
-    <div class="header" :class="[scrollPosition >= 120 ? 'shrink' : 'isTop']">
-      <div class="wrap">
-        <router-link to="/Vue_LegislatorProfile_Website/">
-          <img
-            class="meow-logo"
-            src="../assets/images/logo.png"
-            alt=""
-            :class="[scrollPosition >= 120 ? 'header-logo' : 'logoHigh']"
-          />
-        </router-link>
+  <div
+    class="header"
+    :class="{ shrink: scrollPosition >= 120 }"
+    @keydown.esc="closeMenu"
+  >
+    <div class="wrap">
+      <router-link
+        to="/Vue_LegislatorProfile_Website/"
+        class="logo-link"
+        @click="goTop"
+      >
+        <img
+          class="meow-logo"
+          src="../assets/images/logo.png"
+          alt="喵薩卡 MeowSakka 首頁"
+        />
+      </router-link>
 
-        <nav>
-          <ul class="menu">
-            <li>
-              <router-link to="/Vue_LegislatorProfile_Website/"
-                >首頁</router-link
-              >
-            </li>
-            <li @click="scrollToSection('About')"><a>關於薩卡</a></li>
-            <li @click="scrollToSection('Activy')"><a>政治議題</a></li>
-            <li @click="scrollToSection('News')"><a>最新活動</a></li>
-          </ul>
-          <div class="SponerBtn" @click="OpenSponer">
-            <div class="icon_money">$</div>
-            <a class="icon_word">小額捐款</a>
-          </div>
-        </nav>
+      <button
+        ref="menuButton"
+        type="button"
+        class="menuOpenBtn"
+        :class="{ open: menuOpen }"
+        :aria-expanded="menuOpen"
+        :aria-label="menuOpen ? '關閉選單' : '開啟選單'"
+        aria-controls="main-nav"
+        @click="menuOpen = !menuOpen"
+      >
+        <span></span>
+      </button>
 
-        <!-- <ul class="socialList">
-        <li>
-          <a href="#" class="fb" title="Facebook" target="_blank"
-            ><i><font-awesome-icon :icon="['fab', 'facebook-f']" /></i
-          ></a>
-        </li>
-        <li>
-          <a href="#" class="fb" title="Instragram" target="_blank"
-            ><li><font-awesome-icon :icon="['fab', 'instagram']" /></li
-          ></a>
-        </li>
-        <li>
-          <a href="#" class="fb" title="Youtube" target="_blank"
-            ><li><font-awesome-icon :icon="['fab', 'youtube']" /></li
-          ></a>
-        </li>
-        <li>
-          <a href="#" class="fb" title="Telegram" target="_blank"
-            ><li><font-awesome-icon :icon="['fab', 'telegram-plane']" /></li
-          ></a>
-        </li>
-      </ul> -->
-        <button type="button" class="menuOpenBtn"><span></span></button>
-      </div>
+      <nav id="main-nav" :class="{ open: menuOpen }" aria-label="主選單">
+        <ul class="menu">
+          <li>
+            <router-link to="/Vue_LegislatorProfile_Website/" @click="goTop"
+              >首頁</router-link
+            >
+          </li>
+          <li v-for="item in sections" :key="item.id">
+            <a :href="'#' + item.id" @click.prevent="goSection(item.id)">{{
+              item.name
+            }}</a>
+          </li>
+        </ul>
+        <button type="button" class="SponerBtn" @click="OpenSponer">
+          <span class="icon_money" aria-hidden="true">$</span>
+          <span>小額捐款</span>
+        </button>
+      </nav>
     </div>
-  </v-app>
+  </div>
 </template>
 
 <script>
 import { inject } from "vue";
+import { scrollToSection } from "../utils/scrollToSection";
 export default {
   data() {
     return {
-      scrollPosition: 0, // 初始化滚动位置为 0
+      scrollPosition: 0,
+      menuOpen: false,
+      sections: [
+        { id: "About", name: "關於薩卡" },
+        { id: "Activy", name: "政治議題" },
+        { id: "News", name: "最新活動" },
+      ],
     };
   },
   methods: {
     updateScroll() {
       this.scrollPosition = window.scrollY;
     },
-    scrollToSection(sectionId) {
-      const section = document.getElementById(sectionId);
-      if (section) {
-        const offset = 100;
-        window.scrollTo({
-          top: section.offsetTop - offset,
-          behavior: "smooth",
-        });
-      }
+    closeMenu() {
+      if (!this.menuOpen) return;
+      this.menuOpen = false;
+      this.$refs.menuButton.focus();
+    },
+    goTop() {
+      this.menuOpen = false;
+      scrollToSection("app");
+    },
+    goSection(id) {
+      this.menuOpen = false;
+      scrollToSection(id);
+    },
+    OpenSponer() {
+      // 先把焦點移到選單按鈕，視窗關閉後焦點才能回到看得見的元素
+      this.closeMenu();
+      this.openSpon();
     },
   },
   mounted() {
-    // run the function when the component's mount
-    window.addEventListener("scroll", this.updateScroll);
+    window.addEventListener("scroll", this.updateScroll, { passive: true });
+    this.updateScroll();
+  },
+  beforeUnmount() {
+    window.removeEventListener("scroll", this.updateScroll);
   },
   setup() {
-    const openSpon = inject("openSpon");
-    const OpenSponer = () => {
-      openSpon();
-    };
-    return {
-      OpenSponer,
-    };
+    return { openSpon: inject("openSpon") };
   },
 };
 </script>
 
 <style scoped>
-.menuOpenBtn:after,
-.menuOpenBtn:before,
-.menuOpenBtn span,
-.menu a:before,
-.slideMenu a:before,
-.slideMenuBox,
-body a,
-footer .goTop svg,
-.header,
-.meow-logo,
-.header .wrap {
-  transition: all 0.5s ease-out;
-}
-.pageContainer {
-  padding-top: 135px;
-}
-
-.menuOpenBtn {
-  display: none;
-}
-.wrap {
-  max-width: 68.75em;
-  margin: 0 auto;
-  height: 100%;
-}
-
-body a {
-  text-decoration: none;
-}
 .header {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 90;
-  width: 100vw;
-  display: flex;
-  justify-content: space-evenly;
-  padding: 0 20px;
-  background-color: #ffffff;
-  box-shadow: 0 0px 10px rgba(0, 0, 0, 0.1);
-}
-.header.isTop {
-  box-shadow: 0 0 0 transparent;
-}
-
-.header nav {
-  flex-grow: 1;
-  padding-right: 20px;
-  justify-content: end;
-  align-items: center;
-}
-/* @media (min-width: 75.0625em) {
-  header .socialList:before {
-    content: "資助我們";
-    margin-right: 30px;
-    color: #4a4ab1;
-    cursor: pointer;
-  }
-} */
-.SponerBtn {
-  margin-left: 40px;
-  border-radius: 30px;
-  background-color: #e9545d;
-  color: #ffffff;
-  font-size: 32px;
-  height: 50px;
-  font-weight: 600;
-  cursor: pointer;
-  .icon_money {
-    width: 40px;
-    height: 40px;
-    line-height: 40px;
-    text-align: center;
-    margin: auto;
-    background-color: #fff;
-    border-radius: 25px;
-    color: #e9545d;
-  }
-  a {
-    line-height: 50px;
-    margin-left: 10px;
-  }
-  &:hover {
-    background-color: #ed0101;
-    .icon_money {
-      color: #ed0101;
-    }
-  }
-}
-
-.header .wrap {
-  display: flex;
   width: 100%;
+  height: var(--header-height);
+  background-color: #fff;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  transition: height 0.3s ease-out;
+}
+.header.shrink {
+  height: var(--header-height-shrink);
+}
+.wrap {
+  display: flex;
   justify-content: space-between;
   align-items: center;
-  max-width: 111.25em;
   box-sizing: border-box;
+  height: 100%;
+  max-width: 1780px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.logo-link {
+  flex-shrink: 0;
+  height: 80%;
+}
+.meow-logo {
+  display: block;
+  width: auto;
+  height: 100%;
 }
 
-/* .logo img {
-  width: 50%;
-  height: auto;
-} */
+nav,
 .menu {
   display: flex;
-  justify-content: center;
+  align-items: center;
 }
-
-.menu > li {
-  position: relative;
+.menu {
+  gap: clamp(4px, 1.5vw, 32px);
+  margin: 0;
+  padding: 0;
 }
-.menu > li + li {
-  padding-left: 50px;
-}
-
-/* 斜線 */
-/* .menu > li + li:before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 25px;
-  z-index: 1;
-  width: 1px;
-  height: 14px;
-  margin-top: -6px;
-  background-color: #9fa0a0;
-  transform: rotate(30deg);
-} */
-
 .menu a {
   position: relative;
   display: block;
-  padding: 10px 8px;
-  color: #55a8d4;
-  font-size: 32px;
+  padding: 12px 8px;
+  color: var(--color-blue);
+  font-size: clamp(20px, 2vw, 28px);
   font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
-.menu a.current,
 .menu a:hover {
-  color: #307cae;
+  color: var(--color-blue-dark);
 }
-.menu a.current:before,
-.menu a:hover:before {
-  right: auto;
-  left: 0;
-  width: 100%;
-}
-.menu a:before {
+.menu a::before {
   content: "";
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: 0;
-  z-index: 1;
-  width: 0;
-  height: 5px;
-  background-color: #e9545d;
+  width: 100%;
+  height: 4px;
+  background-color: var(--color-coral);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease-out;
 }
-.socialList {
+.menu a:hover::before {
+  transform: scaleX(1);
+}
+
+.SponerBtn {
   display: flex;
   align-items: center;
+  gap: 10px;
+  margin-left: clamp(12px, 2vw, 40px);
+  padding: 8px 20px 8px 10px;
+  border: none;
+  border-radius: 30px;
+  background-color: var(--color-coral);
+  color: #fff;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 }
-.socialList a {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.SponerBtn:hover {
+  background-color: var(--color-coral-dark);
+}
+.icon_money {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  color: #b3b3b3;
   background-color: #fff;
+  color: var(--color-coral);
+  line-height: 40px;
+  text-align: center;
 }
-.socialList a:hover {
-  color: #4974ae;
-}
+
 .menuOpenBtn {
+  display: none;
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: none;
-  cursor: pointer;
   background-color: transparent;
+  cursor: pointer;
 }
-
+.menuOpenBtn::before,
+.menuOpenBtn::after,
+.menuOpenBtn span {
+  content: "";
+  position: absolute;
+  top: 23px;
+  left: 10px;
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--color-blue);
+  transition:
+    transform 0.25s ease-out,
+    opacity 0.25s ease-out;
+}
+.menuOpenBtn::before {
+  transform: translateY(-9px);
+}
+.menuOpenBtn::after {
+  transform: translateY(9px);
+}
 .menuOpenBtn.open span {
-  width: 0;
+  opacity: 0;
 }
-.menuOpenBtn.open:before {
+.menuOpenBtn.open::before {
   transform: rotate(-45deg);
 }
-.menuOpenBtn.open:after {
+.menuOpenBtn.open::after {
   transform: rotate(45deg);
 }
-.menuOpenBtn:after,
-.menuOpenBtn:before,
-.menuOpenBtn span {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  width: 24px;
-  height: 2px;
-  margin-left: -12px;
-  margin-top: 0.5px;
-  background-color: #4974ae;
-}
-.menuOpenBtn:after,
-.menuOpenBtn:before {
-  content: "";
-}
-.menuOpenBtn:before {
-  transform: translateY(-8px);
-}
-.menuOpenBtn:after {
-  transform: translateY(8px);
-}
 
-/* 主訴求 */
-.header .demand {
-  margin: 20px auto;
-  font-size: 32px;
-  display: flex;
-  flex-direction: column;
-}
-
-.header h2 {
-  margin: 100px auto 30px auto;
-  font-size: 48px;
-  font-weight: bold;
-}
-
-.header p {
-  margin: 5px auto;
-  font-size: 32px;
-}
-
-.header li {
-  box-sizing: border-box;
-  padding: 20px 0;
-}
-
-.header li img {
-  width: 600px;
-  height: 400px;
-}
-
-.timeline-box {
-  width: 650px;
-  height: 450px;
-}
-
-.intro {
-  width: 600px;
-  height: 500px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.timeline li:nth-child(odd) {
-  float: left;
-  padding-right: 100px;
-}
-
-.timeline li:nth-child(even) {
-  float: right;
-  /* padding-left: 10px; */
-  padding-left: 100px;
-}
-
-.timeline li::after {
-  content: "";
-  position: relative;
-  width: 2px;
-  height: 100%;
-  background-color: #404040;
-}
-/* .timeline li:nth-child(odd) {
-  padding-right: 100px;
-} */
-.isTop {
-  padding: 20px 0;
-}
-.header.shrink {
-  padding: 10px 0;
-}
-.header-logo {
-  padding-left: 20px;
-}
-.logoHigh {
-  padding-left: 20px;
-}
-@media screen and (min-width: 1200px) {
-  .isTop {
-    height: 135px;
-  }
-  .header nav {
-    display: flex;
-  }
-  .SponerBtn {
-    display: flex;
-    padding: 5px 20px;
-  }
-  .header-logo {
-    width: auto;
-    height: 90px; /* 设置logo图片的高度为容器高度的百分比 */
-  }
-  .logoHigh {
-    width: auto;
-    height: 125px; /* 设置logo图片的高度为容器高度的百分比 */
-  }
-}
-@media (max-width: 1200px) {
-  .header nav {
-    display: flex;
-  }
-  .isTop {
-    height: 135px;
-  }
-  .SponerBtn {
-    display: flex;
-    padding: 5px 20px;
-  }
-  .menu > li + li {
-    padding-left: 20px;
-  }
-  .header-logo {
-    width: auto;
-    height: 80px; /* 设置logo图片的高度为容器高度的百分比 */
-  }
-  .logoHigh {
-    width: auto;
-    height: 110px; /* 设置logo图片的高度为容器高度的百分比 */
-  }
-}
-@media (min-width: 769px) and (max-width: 992px) {
-  .header nav {
-    display: flex;
-  }
-  .isTop,
+@media (max-width: 992px) {
   .wrap {
-    height: 80px;
+    padding: 0 12px 0 16px;
   }
-  .SponerBtn {
-    display: flex;
-    padding: 5px 10px;
-    a {
-      display: none;
-    }
+  .menuOpenBtn {
+    display: block;
   }
-  .menu > li + li {
-    padding-left: 10px;
+  nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    max-height: calc(100vh - 64px);
+    padding: 8px 16px 20px;
+    background-color: #fff;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+    overflow-y: auto;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition:
+      opacity 0.2s ease-out,
+      transform 0.2s ease-out,
+      visibility 0.2s;
+  }
+  nav.open {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .menu {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .menu li + li {
+    border-top: 1px solid #e5e5e5;
   }
   .menu a {
-    font-size: 28px;
+    padding: 16px 8px;
   }
-  .header-logo {
-    width: auto;
-    height: 60px; /* 设置logo图片的高度为容器高度的百分比 */
-  }
-  .logoHigh {
-    width: auto;
-    height: 80px; /* 设置logo图片的高度为容器高度的百分比 */
-  }
-}
-@media (max-width: 768px) {
-  .header nav {
+  .menu a::before {
     display: none;
   }
-  .isTop,
-  .wrap {
-    height: 50px;
-  }
-  .header.menuOpenBtn {
-    display: flex;
-  }
-
-  .header-logo {
-    width: auto;
-    height: 30px; /* 设置logo图片的高度为容器高度的百分比 */
-  }
-  .logoHigh {
-    width: auto;
-    height: 50px; /* 设置logo图片的高度为容器高度的百分比 */
+  .SponerBtn {
+    justify-content: center;
+    margin: 12px 0 0;
   }
 }
 </style>

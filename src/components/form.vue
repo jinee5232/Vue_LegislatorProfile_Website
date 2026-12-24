@@ -1,251 +1,227 @@
-<template lang="">
-  <div class="form-style">
-    <img
-      class="btn-close"
-      src="../assets/images/01_homepage/exit.png"
-      @click="closeform"
-    />
+<template>
+  <div class="mailbox">
+    <SectionTitle small>民眾服務信箱</SectionTitle>
 
-    <h2 class="form-titleZ">民眾服務信箱</h2>
-    <div class="mailbox-form2">
-      <form action="#">
-        <div>
-          <label for="name">姓名：</label>
-          <input
-            class="input input1"
-            type="text"
-            placeholder="Ex:喵喵喵"
-            onfocus="this.placeholder=''"
-            onblur="this.placeholder='喵喵喵'"
-          />
-        </div>
-        <div>
-          <label for="name">Email：</label>
-          <input
-            class="input input1"
-            type="email"
-            placeholder="Ex:meowmeow@meow.com"
-            onfocus="this.placeholder=''"
-            onblur="this.placeholder='Ex:meowmeow@meow.com'"
-          />
-        </div>
-        <div>
-          <label for="phone">手機：</label>
-          <input
-            class="input input1"
-            type="tel"
-            placeholder="Ex:0912-345-678"
-            onfocus="this.placeholder=''"
-            onblur="this.placeholder='Ex:0912-345-678'"
-          />
-        </div>
-        <div>
-          <label for="advice">建議：</label>
-          <textarea
-            class="input input2"
-            type="text"
-            placeholder="Ex:我覺得某活動..."
-            onfocus="this.placeholder=''"
-            onblur="this.placeholder='Ex:我覺得某活動...'"
-          ></textarea>
-        </div>
-
-        <input class="btn-mailbox" type="submit" value="確認送出" />
-      </form>
-      <img
-        class="img-mailbox"
-        src="../assets/images/01_homepage/sent_ message.png"
-        alt=""
-      />
+    <div
+      v-if="submitted"
+      ref="result"
+      class="result"
+      role="status"
+      tabindex="-1"
+    >
+      <p class="result-title">感謝您的建議！</p>
+      <p>本網站為展示作品，您填寫的內容不會實際送出或保存。</p>
+      <button type="button" class="btn-primary" @click="closeForm">關閉</button>
     </div>
+
+    <form v-else novalidate @submit.prevent="submit">
+      <p class="hint">標示 <span class="required">*</span> 為必填欄位</p>
+      <div v-for="field in fields" :key="field.id" class="field">
+        <label :for="field.id"
+          >{{ field.label
+          }}<span v-if="field.required" class="required" aria-hidden="true">
+            *</span
+          ></label
+        >
+        <component
+          :is="field.type ? 'input' : 'textarea'"
+          :id="field.id"
+          :value="values[field.id]"
+          class="input"
+          :type="field.type"
+          :rows="field.type ? undefined : 6"
+          :placeholder="field.placeholder"
+          :autocomplete="field.autocomplete"
+          :required="field.required"
+          :aria-invalid="!!errors[field.id]"
+          :aria-describedby="errors[field.id] ? field.id + '-error' : undefined"
+          @blur="values[field.id] && validate(field)"
+          @input="onInput(field, $event)"
+        />
+        <p v-if="errors[field.id]" :id="field.id + '-error'" class="error">
+          {{ errors[field.id] }}
+        </p>
+      </div>
+      <button class="btn-primary btn-mailbox" type="submit">確認送出</button>
+    </form>
+
+    <img
+      class="img-mailbox"
+      src="../assets/images/01_homepage/sent_ message.png"
+      alt=""
+    />
   </div>
 </template>
 <script>
+import SectionTitle from "./SectionTitle.vue";
 import { inject } from "vue";
 export default {
-  setup() {
-    const closeForm = inject("closeForm");
-    const closeform = () => {
-      closeForm();
-    };
+  components: { SectionTitle },
+  data() {
     return {
-      closeform,
+      submitted: false,
+      values: {
+        "mail-name": "",
+        "mail-email": "",
+        "mail-phone": "",
+        "mail-advice": "",
+      },
+      errors: {},
+      fields: [
+        {
+          id: "mail-name",
+          label: "姓名",
+          type: "text",
+          placeholder: "例：喵喵喵",
+          autocomplete: "name",
+          required: true,
+        },
+        {
+          id: "mail-email",
+          label: "Email",
+          type: "email",
+          placeholder: "例：meowmeow@meow.com",
+          autocomplete: "email",
+          required: true,
+          pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+          message: "Email 格式不正確，例：meowmeow@meow.com",
+        },
+        {
+          id: "mail-phone",
+          label: "手機",
+          type: "tel",
+          placeholder: "例：0912-345-678",
+          autocomplete: "tel",
+          pattern: /^09\d{2}-?\d{3}-?\d{3}$/,
+          message: "手機格式不正確，例：0912-345-678",
+        },
+        {
+          id: "mail-advice",
+          label: "建議",
+          placeholder: "例：我覺得某活動...",
+          required: true,
+        },
+      ],
     };
+  },
+  methods: {
+    onInput(field, event) {
+      this.values[field.id] = event.target.value;
+      if (this.errors[field.id]) this.validate(field);
+    },
+    validate(field) {
+      const value = this.values[field.id].trim();
+      let error = "";
+      if (!value) {
+        if (field.required) error = `請填寫${field.label}`;
+      } else if (field.pattern && !field.pattern.test(value)) {
+        error = field.message;
+      }
+      this.errors[field.id] = error;
+      return !error;
+    },
+    async submit() {
+      const invalid = this.fields.filter((field) => !this.validate(field));
+      if (invalid.length) {
+        document.getElementById(invalid[0].id).focus();
+        return;
+      }
+      // 目前沒有後端；串接 API 時在這裡送出 this.values
+      this.submitted = true;
+      await this.$nextTick();
+      this.$refs.result.focus();
+    },
+  },
+  setup() {
+    return { closeForm: inject("closeForm") };
   },
 };
 </script>
 <style scoped>
-.form-style {
+.mailbox {
   position: relative;
-  text-align: center;
-  width: 1360px;
-  height: 80vh;
-  border-radius: 15px;
-  /* top: 10%; */
-  overflow: hidden;
-  overflow-y: scroll;
-  padding: 30px;
-  z-index: 120;
-  margin: auto;
-  background-color: #fff;
-}
-
-.form-style::-webkit-scrollbar {
-  display: none;
-}
-
-.btn-close {
-  width: 25px;
-  height: auto;
-  position: absolute;
-  border: none;
-  color: #525252;
-  top: 30px;
-  right: 30px;
-  z-index: 100;
-  cursor: pointer;
-}
-/* 意見信箱樣式 */
-.mailbox-form2 {
-  position: relative;
-  z-index: 2;
-}
-
-.mailbox-form2 form {
-  /* position: absolute; */
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  width: 80%;
+  z-index: 0;
+  max-width: 800px;
   margin: 0 auto;
-  display: flex;
-  label {
-    margin: 0;
-    margin-left: 10px;
-    padding: 0;
-  }
-  div {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 2rem;
-    text-align: left;
-  }
 }
-
-.form-titleZ {
-  font-size: 48px;
-  font-weight: 600;
-  display: inline-block;
-  letter-spacing: 10%;
-  color: #307cae;
-  margin-bottom: 30px;
-  margin: 0 auto;
-  margin-bottom: 30px;
-
-  position: relative;
-  &::before {
-    position: absolute;
-    contain: "";
-    width: 100%;
-    height: 5px;
-    bottom: -5px;
-    background-color: #b3b3b3;
-    transform-origin: center;
-    right: 0;
-    left: 0;
-    content: "";
-  }
+.hint {
+  margin-bottom: 16px;
+  font-size: 16px;
 }
-
-.mailbox-form2 .input {
-  width: 100%;
-  background-color: #e7e7e7;
-  opacity: 0.9;
-  padding: 5px 0;
-  outline-style: none;
-  border: none;
-  border-radius: 20px;
-  font-size: 24px;
-  color: #141414;
-  text-indent: 15px;
-  box-shadow: rgba(0, 0, 0, 0.1) 0px 2px 4px 0px inset;
-  /* margin: 25px 0; */
+.required {
+  color: var(--color-coral);
 }
-.input1 {
-  height: 67px;
+.field {
+  margin-bottom: 20px;
 }
-.input2 {
-  height: 328px;
-}
-.mailbox-form2 .input::placeholder {
-  color: #141414;
-}
-
-.mailbox-form2 label {
-  justify-content: center;
-  display: inline;
-
-  font-size: 24px;
-  font-weight: 600;
+label {
+  display: block;
+  margin-bottom: 6px;
   color: #505050;
-  line-height: 40px;
-}
-
-.btn-mailbox {
-  width: 167px;
-  height: 55px;
-  color: #fff;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 600;
-  background-color: #ff6666;
-  outline-style: none;
-  border: none;
-  border-radius: 10px;
+}
+.input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid #767676;
+  border-radius: 12px;
+  background-color: rgba(245, 245, 245, 0.92);
+  color: #141414;
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 1.5;
+}
+textarea.input {
+  resize: vertical;
+}
+.input::placeholder {
+  color: #666;
+  opacity: 1;
+}
+.input[aria-invalid="true"] {
+  border: 2px solid var(--color-coral);
+}
+.error {
+  margin-top: 6px;
+  color: var(--color-coral);
+  font-size: 16px;
+}
+.btn-mailbox {
+  display: block;
   margin-left: auto;
 }
-
+.result {
+  padding: 48px 0;
+  font-size: 18px;
+  line-height: 1.8;
+  text-align: center;
+}
+.result:focus {
+  outline: none;
+}
+.result-title {
+  color: var(--color-coral);
+  font-size: 28px;
+  font-weight: 600;
+}
+.result .btn-primary {
+  margin-top: 24px;
+}
 .img-mailbox {
   position: absolute;
-  width: 1000px;
-  top: 10%;
-  left: -20%;
+  right: 0;
+  bottom: 0;
   z-index: -1;
-  opacity: 0.5;
-}
-@media screen and (min-width: 1200px) {
-}
-@media (max-width: 1200px) {
-}
-@media (min-width: 769px) and (max-width: 992px) {
+  width: min(500px, 100%);
+  opacity: 0.25;
 }
 @media (max-width: 768px) {
-  .mailbox-form2 form {
+  .btn-mailbox {
     width: 100%;
-    div {
-      display: flex;
-      flex-direction: column;
-      margin-bottom: 1rem;
-    }
-    label {
-      font-size: 24px;
-      line-height: 30px;
-    }
-    .input {
-      font-size: 16px;
-      font-weight: 600;
-      text-indent: 15px;
-      border-radius: 10px;
-    }
-    .input1 {
-      height: 50px;
-    }
-    .input2 {
-      height: 300px;
-    }
-  }
-  .form-titleZ {
-    font-size: 32px;
   }
 }
 </style>

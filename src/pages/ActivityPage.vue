@@ -1,82 +1,77 @@
-<template lang="">
-  <div class="activy_container">
-    <div class="Activy_Img">
-      <img v-show="ImgId === 1" :src="Act01" alt="" />
-      <img v-show="ImgId === 2" :src="Act02" alt="" />
-      <img v-show="ImgId === 3" :src="Act03" alt="" />
-      <img v-show="ImgId === 4" :src="Act04" alt="" />
-      <img v-show="ImgId === 5" :src="Act05" alt="" />
-      <img v-show="ImgId === 6" :src="Act06" alt="" />
-    </div>
-    <p class="Act_page2">{{ ImgId }}/6</p>
-    <img
-      v-show="ScrollImg === true"
-      class="Act_scroll"
-      :src="ScrollDown"
-      alt=""
-    />
-    <img
-      v-show="ScrollImg === false"
-      class="Act_scroll"
-      :src="ScrollUp"
-      alt=""
-    />
-    <swiper
-      :direction="'vertical'"
-      :slidesPerView="1"
-      @slideChange="onSlideChange"
-      :mousewheel="true"
-      :pagination="{
-        clickable: false,
-      }"
-      :modules="modules"
-      class="mySwiper2"
-    >
-      <swiper-slide v-for="todo in carouselData" :key="todo.id">
-        <div class="carouselAct2">
-          <div class="Act_img2">
-            <!-- <img :src="todo.img" alt="" /> -->
-          </div>
-          <div class="Act_content2">
-            <h2>{{ todo.title }}</h2>
-            <p>{{ todo.article }}</p>
-          </div>
+<template>
+  <div ref="stage" class="activity">
+    <span class="timeline" aria-hidden="true"
+      ><span class="timeline-dot"></span
+    ></span>
+    <ul class="events">
+      <li v-for="todo in activities" :key="todo.id" class="event">
+        <div class="event-photo">
+          <img :src="todo.img" alt="" loading="lazy" />
         </div>
-      </swiper-slide>
-    </swiper>
+        <div class="event-text">
+          <h3>{{ todo.title }}</h3>
+          <p>{{ todo.article }}</p>
+        </div>
+      </li>
+    </ul>
+    <img
+      class="Act_scroll"
+      :src="current === activities.length - 1 ? ScrollUp : ScrollDown"
+      alt=""
+    />
+    <div class="Act_controls">
+      <button
+        type="button"
+        aria-label="上一則活動"
+        :disabled="current === 0"
+        @click="goTo(current - 1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 15l6-6 6 6" />
+        </svg>
+      </button>
+      <span class="Act_page2" aria-live="polite"
+        >{{ current + 1 }}/{{ activities.length }}</span
+      >
+      <button
+        type="button"
+        aria-label="下一則活動"
+        :disabled="current === activities.length - 1"
+        @click="goTo(current + 1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+    </div>
   </div>
 </template>
 
 <script>
-import { Swiper, SwiperSlide } from "swiper/vue";
-// Import Swiper styles
-import "swiper/css";
-import "swiper/css/pagination";
-// import required modules
-import { Mousewheel, Pagination } from "swiper/modules";
-
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ScrollDown from "../assets/images/03_activity/scroll.png";
 import ScrollUp from "../assets/images/03_activity/scrollup.png";
-import Act01 from "../assets/images/03_activity/activity01.jpeg";
-import Act02 from "../assets/images/03_activity/activity02.jpeg";
-import Act03 from "../assets/images/03_activity/activity03.jpeg";
-import Act04 from "../assets/images/03_activity/activity04.jpg";
-import Act05 from "../assets/images/03_activity/activity05.jpg";
-import Act06 from "../assets/images/03_activity/activity06.jpg";
+import Act01 from "../assets/images/03_activity/activity01.webp";
+import Act02 from "../assets/images/03_activity/activity02.webp";
+import Act03 from "../assets/images/03_activity/activity03.webp";
+import Act04 from "../assets/images/03_activity/activity04.webp";
+import Act05 from "../assets/images/03_activity/activity05.webp";
+import Act06 from "../assets/images/03_activity/activity06.webp";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const STAGE_HEIGHT = 500;
+const HEADER_HEIGHT = 80;
+const SCROLL_PER_EVENT = 400; // 每則活動停留的捲動距離（px）
+
 export default {
   data() {
     return {
-      ScrollImg: true,
-      Act01,
-      Act02,
-      Act03,
-      Act04,
-      Act05,
-      Act06,
       ScrollDown,
       ScrollUp,
-      ImgId: 1,
-      carouselData: [
+      current: 0,
+      activities: [
         {
           id: 1,
           img: Act01,
@@ -122,252 +117,291 @@ export default {
       ],
     };
   },
-  components: {
-    Swiper,
-    SwiperSlide,
+  mounted() {
+    this.media = gsap.matchMedia();
+    // 空間足夠時固定畫面，隨捲動切換活動
+    this.media.add(
+      "(min-width: 769px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)",
+      () => this.setupPinned(),
+    );
+    // 其餘情況維持一般清單，只加上淡入
+    this.media.add(
+      "(prefers-reduced-motion: no-preference) and (max-width: 768px), (prefers-reduced-motion: no-preference) and (max-height: 639px)",
+      () => this.setupReveal(),
+    );
+
+    // 上方區塊高度改變時（例如切換頁籤）重新計算觸發位置
+    let height = document.body.offsetHeight;
+    this.resizeObserver = new ResizeObserver(() => {
+      if (document.body.offsetHeight === height) return;
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = setTimeout(() => {
+        ScrollTrigger.refresh();
+        height = document.body.offsetHeight;
+      }, 200);
+    });
+    this.resizeObserver.observe(document.body);
+  },
+  beforeUnmount() {
+    clearTimeout(this.refreshTimer);
+    this.resizeObserver.disconnect();
+    this.media.revert();
   },
   methods: {
-    onSlideChange(swiper) {
-      console.log(swiper.activeIndex);
-      this.ImgId = swiper.activeIndex + 1;
-      if (swiper.activeIndex === 5) {
-        this.ScrollImg = false;
-      } else if (swiper.activeIndex === 0) {
-        this.ScrollImg = true;
-      }
-      console.log("照片:" + this.ImgId);
-    },
-  },
-  setup() {
-    // const onSlideChange = (swiper) => {
-    //   console.log(swiper.activeIndex);
-    //   ImgId = swiper.activeIndex + 1;
-    //   console.log("照片:" + ImgId);
-    // };
+    setupPinned() {
+      const stage = this.$refs.stage;
+      const photos = gsap.utils.toArray(".event-photo", stage);
+      const texts = gsap.utils.toArray(".event-text", stage);
+      const last = this.activities.length - 1;
+      stage.classList.add("is-pinned");
 
-    return {
-      //   onSlideChange,
-      modules: [Mousewheel],
-    };
+      const show = (index, duration = 0.45) => {
+        this.current = index;
+        const options = { duration, ease: "power2.out", overwrite: true };
+        photos.forEach((el, i) =>
+          gsap.to(el, {
+            ...options,
+            autoAlpha: i === index ? 1 : 0,
+            scale: i === index ? 1 : 0.94,
+          }),
+        );
+        texts.forEach((el, i) =>
+          gsap.to(el, {
+            ...options,
+            autoAlpha: i === index ? 1 : 0,
+            y: i === index ? 0 : i < index ? -40 : 40,
+          }),
+        );
+      };
+      show(0, 0);
+
+      this.trigger = gsap.fromTo(
+        ".timeline-dot",
+        { top: "8%" },
+        {
+          top: "92%",
+          ease: "none",
+          scrollTrigger: {
+            trigger: stage,
+            pin: true,
+            scrub: 0.3,
+            start: () =>
+              `top ${HEADER_HEIGHT + (window.innerHeight - HEADER_HEIGHT - STAGE_HEIGHT) / 2}px`,
+            end: `+=${last * SCROLL_PER_EVENT}`,
+            invalidateOnRefresh: true,
+            onUpdate: ({ progress }) => {
+              const index = Math.round(progress * last);
+              if (index !== this.current) show(index);
+            },
+          },
+        },
+      ).scrollTrigger;
+
+      return () => {
+        this.trigger = null;
+        this.current = 0;
+        stage.classList.remove("is-pinned");
+        gsap.killTweensOf([...photos, ...texts]);
+        gsap.set([...photos, ...texts], { clearProps: "all" });
+      };
+    },
+    setupReveal() {
+      gsap.utils.toArray(".event", this.$refs.stage).forEach((el) => {
+        gsap.from(el, {
+          opacity: 0,
+          y: 24,
+          duration: 0.5,
+          ease: "power2.out",
+          scrollTrigger: { trigger: el, start: "top 88%", once: true },
+        });
+      });
+    },
+    goTo(index) {
+      if (!this.trigger) return;
+      const { start, end } = this.trigger;
+      const step = (end - start) / (this.activities.length - 1);
+      window.scrollTo({ top: start + step * index, behavior: "smooth" });
+    },
   },
 };
 </script>
 
 <style scoped>
-.activy_container {
-  height: 500px;
-  width: 90vw;
-  max-width: 1440px;
-  margin: 0 auto;
-  display: flex;
-  justify-content: end;
+.activity {
   position: relative;
-  .Act_page2 {
-    position: absolute;
-    right: 5%;
-    bottom: 10%;
-    z-index: 5;
-    font-size: 24px;
-    color: #ff6666;
+  width: 100%;
+}
+.events {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+}
+.event {
+  display: flex;
+  background-color: #fff;
+}
+.event-photo {
+  flex: 0 0 40%;
+  height: 300px;
+  overflow: hidden;
+  background-color: aliceblue;
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
-  .Act_scroll {
-    position: absolute;
-    right: 0%;
-    bottom: 25%;
-    z-index: 5;
-    animation-name: scrollMove;
-    animation-duration: 1s;
-    animation-iteration-count: infinite;
-    animation-direction: alternate;
+}
+.event-text {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  padding: 28px;
+  h3 {
+    margin-bottom: 20px;
+    color: var(--color-coral);
+    font-size: clamp(24px, 2.6vw, 36px);
+    font-weight: bolder;
+    line-height: 1.35;
+    text-wrap: balance;
   }
+  p {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    line-height: 1.7;
+  }
+}
+.timeline,
+.Act_scroll,
+.Act_controls {
+  display: none;
+}
 
-  .Activy_Img {
-    background-color: aliceblue;
+/* 固定畫面模式：所有活動疊在同一個舞台上 */
+.activity.is-pinned {
+  --photo: clamp(300px, 36vw, 500px);
+  height: 500px;
+  /* 白色卡片，左側留 100px 讓照片突出 */
+  background: linear-gradient(#fff, #fff) 100px 0 no-repeat;
+  .event {
+    position: static;
+    background: none;
+  }
+  .event-photo {
     position: absolute;
-
+    top: -20px;
+    left: 0;
     z-index: 5;
-    overflow: hidden;
+    width: var(--photo);
+    height: var(--photo);
     box-shadow:
       rgba(46, 65, 240, 0.4) 5px 5px,
       rgba(46, 65, 240, 0.3) 10px 10px,
       rgba(46, 65, 240, 0.2) 15px 15px,
       rgba(46, 65, 240, 0.1) 20px 20px,
       rgba(46, 65, 240, 0.05) 25px 25px;
-    img {
-      object-fit: cover;
-
-      &:hover {
-        transform: scale(1.1);
-        transition: transform 0.5s ease;
-      }
-    }
   }
-  .mySwiper2 {
-    height: 500px;
+  .event-text {
     position: absolute;
-    right: 0;
-    .swiper-slide {
-      text-align: center;
-      font-size: 18px;
-      background: #fff;
-
-      /* Center slide text vertically */
-      display: flex;
-      justify-content: center;
-      align-items: center;
+    inset: 0;
+    /* 左側讓出照片寬度，右側讓出 SCROLL 圖示 */
+    padding: 40px 80px 80px calc(var(--photo) + 72px);
+  }
+  .timeline {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--photo) + 40px);
+    width: 5px;
+    background-color: #aa8747;
+  }
+  .timeline-dot {
+    position: absolute;
+    left: 50%;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background-color: #aa8747;
+    transform: translate(-50%, -50%);
+  }
+  .Act_scroll {
+    display: block;
+    position: absolute;
+    top: 40px;
+    right: 12px;
+    pointer-events: none;
+    animation: scrollMove 1s infinite alternate;
+  }
+  .Act_controls {
+    display: flex;
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    z-index: 6;
+    align-items: center;
+    gap: 12px;
+  }
+}
+.Act_controls {
+  button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid var(--color-blue);
+    border-radius: 50%;
+    background-color: #fff;
+    color: var(--color-blue);
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      background-color: var(--color-blue);
+      color: #fff;
     }
-
-    .carouselAct2 {
-      height: 100%;
-      display: flex;
-      width: 100%;
-
-      .Act_img2 {
-        background-color: white;
-        position: relative;
-        img {
-          object-fit: cover;
-          width: 500px;
-          height: 500px;
-        }
-        &::before {
-          position: absolute;
-          height: 100%;
-          width: 5px;
-          right: 20px;
-          background-color: rgb(170, 135, 71);
-          content: "";
-        }
-      }
-
-      .Act_content2 {
-        box-sizing: border-box;
-        width: auto;
-        height: 500px;
-        padding: 5%;
-        text-align: left;
-        position: relative;
-        &::before {
-          position: absolute;
-          height: 15px;
-          width: 15px;
-          border-radius: 7px;
-          left: -30px;
-          top: 30%;
-          background-color: rgb(170, 135, 71);
-          content: "";
-        }
-        h2 {
-          margin-bottom: 32px;
-          font-weight: bolder;
-          color: #ff6666;
-        }
-        p {
-          font-size: 20px;
-          line-height: 28px;
-          letter-spacing: 5px;
-          font-weight: 600;
-        }
-      }
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
     }
   }
+  svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+.Act_page2 {
+  min-width: 40px;
+  color: var(--color-coral);
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
 }
 @keyframes scrollMove {
-  0% {
-    bottom: 25%;
-  }
-  100% {
-    bottom: 20%;
-  }
-}
-@media screen and (min-width: 1200px) {
-  .Activy_Img {
-    width: 500px;
-    height: 500px;
-    left: 0;
-    top: -50px;
-    img {
-      width: 500px;
-      height: 500px;
-    }
-  }
-  .Act_img2 {
-    min-width: 500px;
-    height: 500px;
-    width: 500px;
-  }
-  .mySwiper2 {
-    width: calc(90vw - 100px);
-    max-width: calc(1440px - 100px);
-  }
-}
-@media (max-width: 1200px) {
-  .Activy_Img {
-    width: 400px;
-    height: 400px;
-    left: 0;
-    top: -50px;
-
-    img {
-      width: 400px;
-      height: 400px;
-    }
-  }
-  .Act_img2 {
-    height: 500px;
-    width: 400px;
-    min-width: 400px;
-  }
-  .mySwiper2 {
-    width: calc(90vw - 100px);
-    max-width: calc(1440px - 100px);
-  }
-}
-@media (min-width: 769px) and (max-width: 992px) {
-  .Activy_Img {
-    width: 300px;
-    height: 300px;
-    left: 0;
-    top: -50px;
-    img {
-      width: 300px;
-      height: 300px;
-    }
-  }
-  .Act_img2 {
-    height: 500px;
-    width: 300px;
-    min-width: 300px;
-  }
-  .mySwiper2 {
-    width: calc(90vw - 100px);
-    max-width: calc(1440px - 100px);
+  to {
+    transform: translateY(20px);
   }
 }
 @media (max-width: 768px) {
-  .Activy_Img {
-    display: none;
+  .event {
+    flex-direction: column;
   }
-  .Act_img2 {
-    height: 500px;
-    width: 50px;
-    min-width: 50px;
+  .event-photo {
+    flex: none;
+    width: 100%;
+    height: 220px;
   }
-  .mySwiper2 {
-    width: 90vw;
-    max-width: 1440px - 50px;
-  }
-  .Act_scroll {
-    left: 10%;
-    bottom: 5%;
-    transform: scale(0.5);
-  }
-  @keyframes scrollMove {
-    0% {
-      bottom: 5%;
-    }
-    100% {
-      bottom: 0%;
+  .event-text {
+    padding: 20px;
+    h3 {
+      margin-bottom: 12px;
     }
   }
 }
