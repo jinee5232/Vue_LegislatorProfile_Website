@@ -2,6 +2,7 @@
   <swiper
     :scrollbar="true"
     :navigation="true"
+    :a11y="a11y"
     :modules="modules"
     class="mySwiper1"
   >
@@ -9,20 +10,18 @@
       <div class="carouselAct">
         <div class="Act_content">
           <div class="actTitle">
-            <div class="Tsize circle01"><h2>政</h2></div>
-            <div class="Tsize circle01"><h2>策</h2></div>
-            <div class="Tsize circle02">
-              <h2>{{ todo.number }}</h2>
-            </div>
+            <span class="Tsize circle01">政</span>
+            <span class="Tsize circle01">策</span>
+            <span class="Tsize circle02">{{ todo.number }}</span>
           </div>
-          <h2>{{ todo.title }}</h2>
+          <h3>{{ todo.title }}</h3>
           <p>{{ todo.article[0] }}</p>
           <p>{{ todo.article[1] }}</p>
           <p>{{ todo.article[2] }}</p>
           <p class="Act_page">{{ todo.id }}/4</p>
         </div>
         <div class="Act_img">
-          <img :src="todo.img" alt="" />
+          <img :src="todo.img" alt="" loading="lazy" />
         </div>
       </div>
     </swiper-slide>
@@ -35,12 +34,11 @@ import { Swiper, SwiperSlide } from "swiper/vue";
 import "swiper/css";
 import "swiper/css/scrollbar";
 import "swiper/css/navigation";
-import "swiper/css/pagination";
 
 // import required modules
-import { Scrollbar, Navigation } from "swiper/modules";
+import { A11y, Scrollbar, Navigation } from "swiper/modules";
 import Poli01 from "../assets/images/04_policy/policy02.jpg";
-import Poli02 from "../assets/images/04_policy/policy03.jpg";
+import Poli02 from "../assets/images/04_policy/policy03.webp";
 import Poli03 from "../assets/images/04_policy/policy04.jpg";
 import Poli04 from "../assets/images/04_policy/policy05.jpg";
 export default {
@@ -100,7 +98,15 @@ export default {
   },
   setup() {
     return {
-      modules: [Scrollbar, Navigation],
+      modules: [A11y, Scrollbar, Navigation],
+      a11y: {
+        containerMessage: "政治議題輪播",
+        prevSlideMessage: "上一則政策",
+        nextSlideMessage: "下一則政策",
+        firstSlideMessage: "已經是第一則",
+        lastSlideMessage: "已經是最後一則",
+        slideLabelMessage: "第 {{index}} 則，共 {{slidesLength}} 則",
+      },
     };
   },
 };
@@ -108,154 +114,122 @@ export default {
 
 <style scoped>
 .mySwiper1 {
-  height: 500px;
-  width: 90vw;
-  max-width: 1440px;
+  width: 100%;
+  --swiper-navigation-color: var(--color-blue);
+  --swiper-navigation-size: 28px;
 
   .swiper-slide {
-    text-align: center;
-
-    /* background: #fff; */
-
-    /* Center slide text vertically */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .carouselAct {
-    height: 100%;
-    display: flex;
-    width: 100%;
-    .Act_img {
-      border-radius: 30px;
-      overflow: hidden;
-      right: 0;
-      margin: auto 0;
-      padding: 0;
-      img {
-        object-fit: cover;
-        height: 500px;
-        width: 500px;
-        display: block;
-        border-radius: 30px;
-        &:hover {
-          transform: scale(1.1);
-          transition: transform 0.5s ease;
-        }
-      }
-    }
-
-    .Act_content {
-      box-sizing: border-box;
-      height: 500px;
-
-      padding: 2% 5%;
-      text-align: left;
-      position: relative;
-      .actTitle {
-        display: flex;
-        width: 100%;
-        margin-bottom: 10px;
-        .Tsize {
-          width: 50px;
-          height: 50px;
-          border-radius: 30px;
-          font-weight: 600;
-          line-height: 50px;
-          text-align: center;
-          border: 5px solid #f4e869;
-          color: #ff6666;
-          margin-right: 5px;
-        }
-        .circle01 {
-          background-color: #f4e869;
-        }
-        .circle02 {
-          background-color: #fff;
-        }
-      }
-
-      h2 {
-        margin-bottom: 32px;
-        font-weight: bolder;
-        line-height: 48px;
-        color: #ff6666;
-        position: relative;
-        &::before {
-          position: absolute;
-          bottom: -15px;
-          width: 100%;
-          content: "";
-          height: 2px;
-          background-color: #b9b9b9;
-        }
-      }
-      p {
-        font-size: 20px;
-        line-height: 28px;
-        letter-spacing: 5px;
-        font-weight: 600;
-        margin-bottom: 10px;
-      }
-      .Act_page {
-        position: absolute;
-        font-size: 18px;
-        color: #ff6666;
-        right: 20px;
-        bottom: 20px;
-      }
-    }
+    box-sizing: border-box;
+    height: auto;
+    padding: 0 60px 32px;
   }
 }
-@media screen and (min-width: 1200px) {
-  .Act_img {
-    height: 450px;
-    width: 450px;
-  }
-  .Act_content {
-    width: calc(100% - 450px);
-  }
+.mySwiper1 :deep(.swiper-button-prev),
+.mySwiper1 :deep(.swiper-button-next) {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
 }
-@media (max-width: 1200px) {
-  .Act_img {
-    height: 400px;
-    width: 400px;
-  }
-  .Act_content {
-    width: calc(100% - 400px);
-  }
+.carouselAct {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  min-height: 450px;
 }
-@media (min-width: 769px) and (max-width: 992px) {
-  .carouselAct {
-    position: relative;
-    .Act_img {
-      position: absolute;
-      height: 500px;
-      width: 500px;
-      opacity: 0.1;
-      z-index: 1;
-    }
-    .Act_content {
-      position: absolute;
-      width: 100%;
-      z-index: 2;
-    }
+.Act_content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 32px;
+  h3 {
+    margin: 16px 0;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #b9b9b9;
+    color: var(--color-coral);
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: bolder;
+    line-height: 1.35;
+    text-wrap: balance;
   }
-}
-@media (max-width: 767px) {
-  .Act_img {
-    display: none;
-  }
-  .Act_content {
-    width: 100%;
+  p {
+    margin-bottom: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    line-height: 1.7;
   }
   .Act_page {
     position: absolute;
-    font-size: 18px;
-    color: #ff6666;
-    right: 20px;
-    top: 20px;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    color: var(--color-coral);
+  }
+}
+.actTitle {
+  display: flex;
+  gap: 5px;
+}
+.Tsize {
+  width: 50px;
+  height: 50px;
+  border: 5px solid var(--color-yellow);
+  border-radius: 50%;
+  color: var(--color-coral);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 50px;
+  text-align: center;
+}
+.circle01 {
+  background-color: var(--color-yellow);
+}
+.circle02 {
+  background-color: #fff;
+}
+.Act_img {
+  flex: 0 0 38%;
+  height: 450px;
+  border-radius: 30px;
+  overflow: hidden;
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+    &:hover {
+      transform: scale(1.1);
+    }
+  }
+}
+@media (max-width: 992px) {
+  .mySwiper1 {
+    .swiper-slide {
+      padding: 0 0 72px;
+    }
+  }
+  /* 箭頭移到內容下方，避免蓋住文字 */
+  .mySwiper1 :deep(.swiper-button-prev),
+  .mySwiper1 :deep(.swiper-button-next) {
+    top: auto;
+    bottom: 16px;
+  }
+  .carouselAct {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    align-items: stretch;
+    gap: 20px;
+    min-height: 0;
+  }
+  .Act_content {
+    flex: none;
+  }
+  .Act_img {
+    flex: none;
+    height: clamp(200px, 45vw, 360px);
+    border-radius: 20px;
   }
 }
 </style>

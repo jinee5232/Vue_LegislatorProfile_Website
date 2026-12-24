@@ -4,15 +4,7 @@
   </div>
   <div id="About" :class="{ floor1: true, testenter: floorshow1 }" ref="floor1">
     <div class="article_title article_title1">
-      <transition name="titleAnimation">
-        <h2
-          if="floorshow1"
-          class="hp-h2"
-          :class="{ 'animate-title': floorshow1 }"
-        >
-          關於薩卡
-        </h2>
-      </transition>
+      <SectionTitle :show="floorshow1">關於薩卡</SectionTitle>
     </div>
 
     <About />
@@ -21,11 +13,7 @@
   <div class="bgwhite" id="Activy">
     <div :class="{ floor1: true, testenter: floorshow2 }" ref="floor2">
       <div class="article_title article_title2">
-        <transition name="titleAnimation2">
-          <h2 class="hp-h2" :class="{ 'animate-title': floorshow2 }">
-            政治議題
-          </h2>
-        </transition>
+        <SectionTitle :show="floorshow2">政治議題</SectionTitle>
       </div>
 
       <News />
@@ -34,20 +22,16 @@
 
   <div :class="{ floor2: true, testenter: floorshow3 }" ref="floor3" id="News">
     <div class="article_title article_title1">
-      <transition name="titleAnimation3" appear>
-        <h2 class="hp-h2" :class="{ 'animate-title': floorshow3 }">最新活動</h2>
-      </transition>
+      <SectionTitle :show="floorshow3">最新活動</SectionTitle>
     </div>
-    <Activy v-if="floorshow3" />
+    <div class="activity-slot">
+      <Activy />
+    </div>
   </div>
   <div class="Planebg">
     <div :class="{ articlediv: true, testenter: floorshow4 }" ref="floor4">
       <div class="article_title article_title2">
-        <transition name="titleAnimation2">
-          <h2 class="hp-h2" :class="{ 'animate-title': floorshow4 }">
-            服務信箱
-          </h2>
-        </transition>
+        <SectionTitle :show="floorshow4">服務信箱</SectionTitle>
       </div>
       <div class="mailbox-container">
         <h3>您的聲音，我們的行動！</h3>
@@ -55,6 +39,9 @@
           親愛的鄉親，每一位市民的意見都是我們社區前進的原動力。無論大小事，我都誠摯希望聽到您的建議。<br />
           分享您的想法，一同為我們的未來打造更美好！
         </p>
+        <button type="button" class="btn-primary" @click="formTrue">
+          填寫意見表單
+        </button>
       </div>
       <div class="mailbox_bg">
         <img
@@ -87,11 +74,11 @@
 </template>
 <script>
 import { inject } from "vue";
+import SectionTitle from "../components/SectionTitle.vue";
 import Banner from "../components/Banner.vue";
 import About from "./AboutPage.vue";
 import News from "./NewsPage.vue";
 import Activy from "./ActivityPage.vue";
-import Service from "../components/Service.vue";
 import hoverplane from "../assets/images/01_homepage/airplane2.png";
 import plane from "../assets/images/01_homepage/airplane1.png";
 import PlaneBG from "../assets/images/01_homepage/planeMT.png";
@@ -108,7 +95,7 @@ export default {
     };
   },
   components: {
-    Service,
+    SectionTitle,
     Banner,
     About,
     News,
@@ -121,31 +108,27 @@ export default {
     resetImage() {
       this.currentImg = plane;
     },
-    handleScroll() {
-      this.currentScroll = window.scrollY;
-
-      if (this.currentScroll >= this.$refs["floor1"].offsetTop - 400) {
-        setTimeout(() => {
-          this.floorshow1 = true;
-        }, 200);
-      }
-      if (this.currentScroll >= this.$refs["floor2"].offsetTop - 500) {
-        this.floorshow2 = true;
-      }
-      if (this.currentScroll >= this.$refs["floor3"].offsetTop - 400) {
-        this.floorshow3 = true;
-      }
-      if (this.currentScroll >= this.$refs["floor4"].offsetTop - 400) {
-        console.log("到");
-        this.floorshow4 = true;
-      }
-    },
-    formTrue() {
-      this.$emit("open-form"); //發送事件到父組件
-    },
   },
   mounted() {
-    window.addEventListener("scroll", this.handleScroll);
+    // 區塊進入畫面時才顯示，並只觸發一次
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          this[entry.target.dataset.show] = true;
+          this.observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -15% 0px" },
+    );
+    [1, 2, 3, 4].forEach((n) => {
+      const el = this.$refs["floor" + n];
+      el.dataset.show = "floorshow" + n;
+      this.observer.observe(el);
+    });
+  },
+  beforeUnmount() {
+    this.observer.disconnect();
   },
   setup() {
     const openForm = inject("openForm");
@@ -159,42 +142,6 @@ export default {
 };
 </script>
 <style>
-img:hover {
-  transform: scale(1.2) 1s;
-}
-#dC_left {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  /* background-color: #307CAE; */
-}
-#dC_left > p {
-  font-weight: 600;
-  text-align: justify;
-}
-.meowMark {
-  color: #d37272;
-  font-weight: 600;
-}
-
-.span-yellow {
-  color: #b70404;
-  font-weight: bold;
-  background-color: #ffeadd;
-}
-.about-content {
-  font-weight: 600;
-}
-.about-h2 {
-  color: #ff6666;
-
-  font-weight: 600;
-
-  letter-spacing: 0.1em;
-  display: block;
-  margin: 20px 0 0 0;
-}
-
 .floor1 {
   max-width: 1440px;
   margin: 0 auto;
@@ -207,6 +154,9 @@ img:hover {
   padding: 20px 0;
   padding-top: 150px;
   margin-bottom: 50px;
+}
+#About {
+  padding-top: 140px;
 }
 .bgwhite {
   background-color: #fff;
@@ -248,74 +198,19 @@ img:hover {
   transition: all 0.5s ease;
 }
 
-.hp-h2 {
-  font-weight: 600;
-  letter-spacing: 10%;
-  color: #307cae;
-  transition-duration: 1s;
-  margin: 20px 0;
-  /* 一定要有relative，子層偽元素才會顯示 */
-  position: relative;
-  display: inline-block;
-}
-.hp-h2::before {
-  content: "";
-  position: absolute;
-  bottom: -20px;
-  left: 0;
-  right: 0;
-  height: 16px;
-  margin: 15px 0 0 0;
-  background-color: #d9d9d9;
-  transform-origin: center;
-  transform: scaleX(0.5);
-}
-.animate-title::before {
-  content: "";
-  position: absolute;
-  bottom: -20px;
-  left: 0;
-  right: 0;
-  height: 16px;
-  margin: 15px 0 0 0;
-  background-color: #d9d9d9;
-  transform-origin: center;
-  transform: scaleX(0.5);
-  animation: title 3s forwards;
-  animation-duration: 2s;
-}
-.titleAnimation-enter-from {
-  opacity: 0;
-}
-.titleAnimation-enter-to {
-  opacity: 1;
-}
-.titleAnimation-enter-active,
-.titleAnimation-enter-active::before,
-.titleAnimation-enter-active2,
-.titleAnimation-enter-active2::before,
-.titleAnimation-enter-active3,
-.titleAnimation-enter-active3::before {
-  transition: all 0.3s ease-in;
-}
-@keyframes title {
-  from {
-    transform: scaleX(0.5);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 /* 飛機在此 */
 
 .mailbox-container {
   position: relative;
+  z-index: 3;
+  .btn-primary {
+    margin-top: 24px;
+  }
   h3 {
     font-weight: 600;
     letter-spacing: 10%;
     line-height: 50px;
-    color: #ff6666;
+    color: var(--color-coral);
     text-align: center;
   }
   p {
@@ -333,6 +228,7 @@ img:hover {
   top: -350px;
   left: 0px;
   z-index: 0;
+  pointer-events: none;
 }
 
 .cls-1 {
@@ -351,6 +247,7 @@ img:hover {
   cursor: pointer;
 }
 .plane_sm {
+  cursor: pointer;
   position: absolute;
   right: 0px;
   bottom: -90px;
@@ -384,25 +281,6 @@ img:hover {
   position: absolute;
   z-index: 10;
 }
-.about-content {
-  font-size: 20px;
-  line-height: 32px;
-  letter-spacing: 8px;
-}
-.about-h2 {
-  font-size: 28px;
-  line-height: 48px;
-  letter-spacing: 0.1em;
-  margin: 20px 0 0 0;
-}
-#dC_left > p {
-  font-size: 1.25rem;
-  letter-spacing: 0.3rem;
-  line-height: 2.5rem;
-}
-.meowMark {
-  font-size: 1.5rem;
-}
 @media screen and (min-width: 1200px) {
   .plane_sm {
     display: none;
@@ -414,7 +292,7 @@ img:hover {
     p {
       font-size: 24px;
       line-height: 50px;
-      letter-spacing: 15px;
+      letter-spacing: 0.08em;
     }
   }
   .articlediv {
@@ -423,9 +301,6 @@ img:hover {
   .floor2 {
     padding: 200px 0 50px 0;
     margin-bottom: 50px;
-  }
-  .hp-h2 {
-    font-size: 48px;
   }
   .article_title2 {
     right: 0;
@@ -457,9 +332,6 @@ img:hover {
     padding: 200px 0 50px 0;
     margin-bottom: 50px;
   }
-  .hp-h2 {
-    font-size: 48px;
-  }
   .article_title2 {
     right: 0;
     top: 0;
@@ -490,9 +362,6 @@ img:hover {
     padding: 150px 0 30px 0;
     margin-bottom: 20px;
   }
-  .hp-h2 {
-    font-size: 40px;
-  }
   .article_title2 {
     right: 0;
     top: 0;
@@ -518,14 +387,11 @@ img:hover {
     }
   }
   .articlediv {
-    height: 400px;
+    height: 500px;
   }
   .floor2 {
-    padding: 100px 0 20px 0;
+    padding: 120px 0 20px 0;
     margin-bottom: 0px;
-  }
-  .hp-h2 {
-    font-size: 36px;
   }
   .article_title1 {
     position: absolute;

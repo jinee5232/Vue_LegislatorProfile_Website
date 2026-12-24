@@ -1,107 +1,100 @@
 <template>
+  <a class="skip-link" href="#main" @click.prevent="skipToMain">跳到主要內容</a>
   <header>
     <router-view name="nav"></router-view>
   </header>
-  <main :class="{ noscroll: openform }">
+  <main id="main" ref="main" tabindex="-1">
     <router-view></router-view>
   </main>
   <footer>
     <router-view name="footer"></router-view>
   </footer>
-  <div v-if="openform" class="form_fixed">
-    <div class="form-background" @click="closeForm"></div>
+  <BaseModal v-if="openform" label="民眾服務信箱" @close="closeForm">
     <Form />
-  </div>
-  <div v-if="openspon" class="form_fixed">
-    <div class="form-background" @click="closeSpon"></div>
-    <Sponsor />
-  </div>
+  </BaseModal>
+  <BaseModal v-if="openspon" label="小額捐款" @close="closeSpon">
+    <Sponsor @donated="donated = true" @close="closeSpon" />
+  </BaseModal>
 </template>
 
 <script>
-import { provide, ref } from "vue";
+import { nextTick, provide, ref } from "vue";
+import { scrollToSection } from "./utils/scrollToSection";
 import "./assets/reset.css";
+import "./assets/theme.css";
+import BaseModal from "./components/BaseModal.vue";
 import Form from "./components/form.vue";
 import Sponsor from "./components/Sponsor.vue";
 export default {
   components: {
+    BaseModal,
     Form,
     Sponsor,
   },
 
   setup() {
+    const main = ref(null);
     const openform = ref(false);
     const openspon = ref(false);
 
-    const openForm = () => {
-      openform.value = true;
-      document.body.style.overflow = "hidden";
-    };
+    const openForm = () => (openform.value = true);
+    const closeForm = () => (openform.value = false);
+    const donated = ref(false);
     const openSpon = () => {
+      donated.value = false;
       openspon.value = true;
-      document.body.style.overflow = "hidden";
     };
-    const closeSpon = () => {
+    const closeSpon = async () => {
       openspon.value = false;
-      document.body.style.overflow = "";
-      console.log("關閉");
+      if (!donated.value) return;
+      // 完成捐款後回到首頁最上方
+      await nextTick();
+      main.value.focus({ preventScroll: true });
+      scrollToSection("app");
     };
-    const closeForm = () => {
-      openform.value = false;
-      document.body.style.overflow = "";
-    };
+    const skipToMain = () => main.value.focus();
+
     provide("openForm", openForm);
-    provide("openSpon", openSpon);
     provide("closeForm", closeForm);
-    provide("closeSpon", closeSpon);
+    provide("openSpon", openSpon);
     return {
+      main,
       openform,
-      openForm,
       closeForm,
       openspon,
-      openSpon,
       closeSpon,
+      donated,
+      skipToMain,
     };
   },
 };
 </script>
 
 <style>
-@media (max-width: 64em) {
-  header {
-    height: 60px;
-    width: 100vw;
-  }
-}
 header {
-  height: 80px;
-  width: 100vw;
-  box-shadow: 0px 4px 24px rgba(0, 0, 0, 0.08);
+  height: var(--header-height);
+}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background-color: #fff;
+  color: var(--color-blue-dark);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+main:focus {
+  outline: none;
 }
 main {
   min-height: 100vh;
   background-image: url("./assets/images/bg.jpg");
-}
-.form_fixed {
-  position: fixed;
-  width: 100vw;
-  height: 100vh;
-  display: flex;
-  top: 0;
-  justify-content: center;
-  align-items: center;
-  z-index: 100;
-}
-.form-background {
-  position: fixed;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(20px);
-}
-.noscroll {
-  pointer-events: none;
-  overflow-y: hidden;
 }
 @media screen and (min-width: 1200px) {
   h2 {
